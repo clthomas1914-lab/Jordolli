@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jordan & Holli — Wedding Photobooth & Video Guestbook</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            ivory: '#FAF7F2',
+            champagne: '#C5A47E',
+            burgundy: '#5C1D24',
+            forest: '#2E4735',
+            ink: '#241C1A',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    .curtain-red-fallback {
+      background: repeating-linear-gradient(
+        90deg,
+        #4a0b12 0%,
+        #8f1624 8%,
+        #5a0e17 16%,
+        #a81d2d 25%,
+        #4d0c14 35%
+      );
+    }
+    .curtain-green-fallback {
+      background: repeating-linear-gradient(
+        90deg,
+        #18311f 0%,
+        #35603d 8%,
+        #1f3f28 16%,
+        #43754c 25%,
+        #193421 35%
+      );
+    }
+    @keyframes flashFade {
+      0% { opacity: 0.92; }
+      100% { opacity: 0; }
+    }
+    .animate-flash {
+      animation: flashFade 0.45s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-ivory text-ink font-sans flex flex-col">
+  <header class="sticky top-0 z-30 bg-ivory/95 backdrop-blur border-b border-champagne/30">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-burgundy text-ivory font-serif text-lg">J&amp;H</span>
+        <div>
+          <h1 id="display-couple-names" class="font-serif text-lg sm:text-xl font-semibold leading-tight">Jordan &amp; Holli</h1>
+          <p id="display-wedding-date" class="text-xs tracking-widest uppercase text-burgundy/80">12-27-2026</p>
+        </div>
+      </div>
+      <button id="open-settings-btn" type="button" class="inline-flex items-center gap-2 rounded-full border border-champagne/60 bg-white px-3.5 py-2 text-xs font-semibold text-ink hover:bg-champagne/15 transition">
+        <span>Host Settings</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
+    <!-- Backdrop Switcher -->
+    <section class="rounded-2xl bg-white border border-champagne/30 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <h2 class="font-serif text-base font-semibold">Velvet Curtain Backdrop</h2>
+        <p class="text-xs text-ink/70">Applies to both the Photobooth frame and Video Guestbook border.</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <button type="button" data-backdrop="red" class="backdrop-btn flex items-center gap-2 rounded-xl border-2 border-champagne bg-ivory px-3 py-2 text-xs font-semibold">
+          <span id="swatch-red" class="h-6 w-6 rounded-md curtain-red-fallback bg-cover bg-center border border-black/15"></span>
+          <span>Red Velvet</span>
+        </button>
+        <button type="button" data-backdrop="green" class="backdrop-btn flex items-center gap-2 rounded-xl border-2 border-transparent bg-ivory px-3 py-2 text-xs font-semibold">
+          <span id="swatch-green" class="h-6 w-6 rounded-md curtain-green-fallback bg-cover bg-center border border-black/15"></span>
+          <span>Green Velvet</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Mode Tabs -->
+    <div class="grid grid-cols-2 gap-2 rounded-2xl bg-white p-1.5 border border-champagne/30 shadow-sm">
+      <button id="tab-photobooth" type="button" class="rounded-xl py-2.5 text-sm font-semibold bg-burgundy text-ivory transition">Photobooth</button>
+      <button id="tab-video" type="button" class="rounded-xl py-2.5 text-sm font-semibold text-ink/75 hover:bg-ivory transition">Video Guestbook</button>
+    </div>
+
+    <div id="camera-error-banner" class="hidden rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"></div>
+
+    <!-- Photobooth Section -->
+    <section id="section-photobooth" class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex rounded-xl bg-white border border-champagne/30 p-1">
+          <button id="mode-single-btn" type="button" class="rounded-lg px-3 py-1.5 text-xs font-semibold bg-forest text-ivory">Single Photo</button>
+          <button id="mode-strip-btn" type="button" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-ink/75">3-Photo Strip</button>
+        </div>
+        <button id="flip-camera-btn" type="button" class="rounded-xl border border-champagne/50 bg-white px-3.5 py-2 text-xs font-semibold hover:bg-champagne/15">Flip Camera</button>
+      </div>
+
+      <div id="photobooth-live-container" class="relative overflow-hidden rounded-3xl p-6 sm:p-10 curtain-red-fallback bg-cover bg-center shadow-lg">
+        <div class="relative mx-auto max-w-2xl aspect-[4/3] overflow-hidden rounded-2xl border-2 border-champagne/80 bg-black">
+          <video id="photo-video" autoplay playsinline muted class="h-full w-full object-cover scale-x-[-1]"></video>
+          <canvas id="overlay-preview-canvas" class="pointer-events-none absolute inset-0 h-full w-full"></canvas>
+          <div id="flash-overlay" class="pointer-events-none absolute inset-0 bg-white opacity-0"></div>
+          <div id="countdown-overlay" class="hidden absolute inset-0 bg-black/55 flex flex-col items-center justify-center text-white">
+            <span id="countdown-step-label" class="text-xs uppercase tracking-widest text-champagne mb-1"></span>
+            <span id="countdown-number" class="font-serif text-7xl font-bold">3</span>
+          </div>
+        </div>
+        <p class="live-curtain-stamp mt-3 text-center font-serif text-sm text-white/95 tracking-wide">Jordan &amp; Holli • 12-27-2026</p>
+      </div>
+
+      <div id="take-photo-wrapper" class="flex justify-center">
+        <button id="take-photo-btn" type="button" class="rounded-full bg-burgundy px-8 py-3.5 text-sm font-semibold text-ivory shadow hover:opacity-95 transition">Snap Photo</button>
+      </div>
+
+      <div id="photobooth-result-container" class="hidden flex-col items-center gap-4 rounded-3xl bg-white border border-champagne/30 p-6 shadow-sm">
+        <img id="captured-photo-img" alt="Captured wedding photo" class="max-h-[460px] rounded-2xl shadow" />
+        <div class="flex flex-wrap justify-center gap-3">
+          <button id="download-photo-btn" type="button" class="rounded-full bg-forest px-5 py-2.5 text-xs font-semibold text-ivory">Download</button>
+          <button id="send-photo-direct-btn" type="button" class="rounded-full bg-burgundy px-5 py-2.5 text-xs font-semibold text-ivory">Send to Wedding Album</button>
+          <a id="photo-upload-album-btn" href="https://photos.app.goo.gl/fJT61emx7fsqiRbG6" target="_blank" rel="noopener" class="rounded-full border border-champagne px-5 py-2.5 text-xs font-semibold text-ink">Open Shared Album</a>
+          <button id="retake-photo-btn" type="button" class="rounded-full border border-ink/20 px-5 py-2.5 text-xs font-semibold text-ink">Retake</button>
+        </div>
+        <p id="photo-upload-status" class="hidden text-xs font-medium text-forest"></p>
+      </div>
+    </section>
+
+    <!-- Video Guestbook Section -->
+    <section id="section-video" class="hidden space-y-4">
+      <div id="video-live-container" class="relative overflow-hidden rounded-3xl p-6 sm:p-10 curtain-red-fallback bg-cover bg-center shadow-lg">
+        <div class="relative mx-auto max-w-2xl aspect-video overflow-hidden rounded-2xl border-2 border-champagne/80 bg-black">
+          <video id="guestbook-live-video" autoplay playsinline muted class="h-full w-full object-cover scale-x-[-1]"></video>
+          <div class="absolute top-3 left-3 rounded-full bg-black/65 px-3 py-1 text-xs font-semibold text-white">
+            <span id="video-timer">00:00 / 01:00</span>
+          </div>
+        </div>
+        <p class="live-curtain-stamp mt-3 text-center font-serif text-sm text-white/95 tracking-wide">Jordan &amp; Holli • 12-27-2026</p>
+      </div>
+
+      <div class="flex justify-center gap-3">
+        <button id="start-record-btn" type="button" class="rounded-full bg-burgundy px-7 py-3 text-sm font-semibold text-ivory">Start Recording</button>
+        <button id="stop-record-btn" type="button" class="hidden rounded-full bg-red-700 px-7 py-3 text-sm font-semibold text-white">Stop Recording</button>
+      </div>
+
+      <div id="video-result-container" class="hidden flex-col items-center gap-4 rounded-3xl bg-white border border-champagne/30 p-6 shadow-sm">
+        <video id="recorded-video-preview" controls playsinline class="max-h-[400px] rounded-2xl bg-black"></video>
+        <div class="flex flex-wrap justify-center gap-3">
+          <button id="download-video-btn" type="button" class="rounded-full bg-forest px-5 py-2.5 text-xs font-semibold text-ivory">Download Video</button>
+          <button id="send-video-direct-btn" type="button" class="rounded-full bg-burgundy px-5 py-2.5 text-xs font-semibold text-ivory">Send to Wedding Album</button>
+          <a id="video-upload-album-btn" href="https://photos.app.goo.gl/fJT61emx7fsqiRbG6" target="_blank" rel="noopener" class="rounded-full border border-champagne px-5 py-2.5 text-xs font-semibold text-ink">Open Shared Album</a>
+          <button id="rerecord-video-btn" type="button" class="rounded-full border border-ink/20 px-5 py-2.5 text-xs font-semibold text-ink">Record Again</button>
+        </div>
+        <p id="video-upload-status" class="hidden text-xs font-medium text-forest"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-champagne/30 py-4 text-center text-xs text-ink/70">
+    <p id="footer-text">With love, Jordan &amp; Holli • 12-27-2026</p>
+  </footer>
+
+  <!-- Host Settings Modal -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white p-6 space-y-4 shadow-xl">
+      <h3 class="font-serif text-xl font-semibold">Host Settings</h3>
+      <p class="text-xs text-ink/70">Upload <code>Jordolli red Heart.jpg</code> and <code>Jordolli Green Heart.jpg</code> in the same folder as <code>index.html</code> on GitHub Pages.</p>
+      <label class="block text-xs font-semibold">
+        Couple Names
+        <input id="setting-couple-names" type="text" class="mt-1 w-full rounded-xl border border-champagne/50 px-3 py-2 text-sm" />
+      </label>
+      <label class="block text-xs font-semibold">
+        Wedding Date
+        <input id="setting-wedding-date" type="text" class="mt-1 w-full rounded-xl border border-champagne/50 px-3 py-2 text-sm" />
+      </label>
+      <label class="block text-xs font-semibold">
+        Shared Album Link (Fallback)
+        <input id="setting-album-url" type="url" class="mt-1 w-full rounded-xl border border-champagne/50 px-3 py-2 text-sm" />
+      </label>
+      <label class="block text-xs font-semibold">
+        Direct Upload Endpoint (Google Apps Script Web App URL)
+        <input id="setting-upload-endpoint" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="mt-1 w-full rounded-xl border border-champagne/50 px-3 py-2 text-sm" />
+      </label>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="close-settings-btn" type="button" class="rounded-full border border-ink/20 px-4 py-2 text-xs font-semibold">Cancel</button>
+        <button id="save-settings-btn" type="button" class="rounded-full bg-burgundy px-5 py-2 text-xs font-semibold text-ivory">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-message" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 rounded-full bg-ink px-5 py-2.5 text-xs font-semibold text-ivory shadow-lg"></div>
+  <canvas id="capture-canvas" class="hidden"></canvas>
+
+  <script>
+    const DEFAULT_CONFIG = {
+      coupleNames: 'Jordan & Holli',
+      weddingDate: '12-27-2026',
+      albumUrl: 'https://photos.app.goo.gl/fJT61emx7fsqiRbG6',
+      uploadEndpoint: '',
+      maxVideoSeconds: 60,
+    };
+
+    const BACKDROPS = {
+      red: { label: 'Red Velvet', src: 'Jordolli red Heart.jpg', fallbackClass: 'curtain-red-fallback', colors: ['#4a0b12', '#7a121e', '#a81d2d', '#7a121e', '#4a0b12'] },
+      green: { label: 'Green Velvet', src: 'Jordolli Green Heart.jpg', fallbackClass: 'curtain-green-fallback', colors: ['#18311f', '#2c5234', '#43754c', '#2c5234', '#18311f'] },
+    };
+
+    const STORAGE_KEY = 'jordolli_wedding_booth_config_v1';
+    let config = loadConfig();
+    let selectedBackdrop = 'red';
+    let activeTab = 'photobooth';
+    let captureMode = 'single';
+    let currentFacingMode = 'user';
+    let activeStream = null;
+    let isCapturing = false;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let recordedBlob = null;
+    let recordedBlobUrl = '';
+    let recordedMimeType = 'video/webm';
+    let recordInterval = null;
+    let elapsedSeconds = 0;
+    const loadedBackdropImages = { red: null, green: null };
+
+    const displayCoupleNames = document.getElementById('display-couple-names');
+    const displayWeddingDate = document.getElementById('display-wedding-date');
+    const footerText = document.getElementById('footer-text');
+    const liveCurtainStamps = document.querySelectorAll('.live-curtain-stamp');
+    const swatchRed = document.getElementById('swatch-red');
+    const swatchGreen = document.getElementById('swatch-green');
+    const backdropButtons = document.querySelectorAll('.backdrop-btn');
+
+    const tabPhotobooth = document.getElementById('tab-photobooth');
+    const tabVideo = document.getElementById('tab-video');
+    const sectionPhotobooth = document.getElementById('section-photobooth');
+    const sectionVideo = document.getElementById('section-video');
+    const cameraErrorBanner = document.getElementById('camera-error-banner');
+
+    const modeSingleBtn = document.getElementById('mode-single-btn');
+    const modeStripBtn = document.getElementById('mode-strip-btn');
+    const flipCameraBtn = document.getElementById('flip-camera-btn');
+    const photoboothLiveContainer = document.getElementById('photobooth-live-container');
+    const photoVideo = document.getElementById('photo-video');
+    const overlayPreviewCanvas = document.getElementById('overlay-preview-canvas');
+    const flashOverlay = document.getElementById('flash-overlay');
+    const countdownOverlay = document.getElementById('countdown-overlay');
+    const countdownStepLabel = document.getElementById('countdown-step-label');
+    const countdownNumber = document.getElementById('countdown-number');
+    const takePhotoWrapper = document.getElementById('take-photo-wrapper');
+    const takePhotoBtn = document.getElementById('take-photo-btn');
+    const photoboothResultContainer = document.getElementById('photobooth-result-container');
+    const capturedPhotoImg = document.getElementById('captured-photo-img');
+    const downloadPhotoBtn = document.getElementById('download-photo-btn');
+    const sendPhotoDirectBtn = document.getElementById('send-photo-direct-btn');
+    const photoUploadAlbumBtn = document.getElementById('photo-upload-album-btn');
+    const retakePhotoBtn = document.getElementById('retake-photo-btn');
+    const photoUploadStatus = document.getElementById('photo-upload-status');
+
+    const videoLiveContainer = document.getElementById('video-live-container');
+    const guestbookLiveVideo = document.getElementById('guestbook-live-video');
+    const videoTimer = document.getElementById('video-timer');
+    const startRecordBtn = document.getElementById('start-record-btn');
+    const stopRecordBtn = document.getElementById('stop-record-btn');
+    const videoResultContainer = document.getElementById('video-result-container');
+    const recordedVideoPreview = document.getElementById('recorded-video-preview');
+    const downloadVideoBtn = document.getElementById('download-video-btn');
+    const sendVideoDirectBtn = document.getElementById('send-video-direct-btn');
+    const videoUploadAlbumBtn = document.getElementById('video-upload-album-btn');
+    const rerecordVideoBtn = document.getElementById('rerecord-video-btn');
+    const videoUploadStatus = document.getElementById('video-upload-status');
+
+    const settingsModal = document.getElementById('settings-modal');
+    const openSettingsBtn = document.getElementById('open-settings-btn');
+    const closeSettingsBtn = document.getElementById('close-settings-btn');
+    const saveSettingsBtn = document.getElementById('save-settings-btn');
+    const settingCoupleNames = document.getElementById('setting-couple-names');
+    const settingWeddingDate = document.getElementById('setting-wedding-date');
+    const settingAlbumUrl = document.getElementById('setting-album-url');
+    const settingUploadEndpoint = document.getElementById('setting-upload-endpoint');
+
+    const toastMessage = document.getElementById('toast-message');
+    const captureCanvas = document.getElementById('capture-canvas');
+
+    function loadConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        return { ...DEFAULT_CONFIG, ...saved };
+      } catch {
+        return { ...DEFAULT_CONFIG };
+      }
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      toastMessage.textContent = msg;
+      toastMessage.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => toastMessage.classList.add('hidden'), 3000);
+    }
+
+    function applyConfigToUI() {
+      document.title = `${config.coupleNames} — Wedding Photobooth & Video Guestbook`;
+      displayCoupleNames.textContent = config.coupleNames;
+      displayWeddingDate.textContent = config.weddingDate;
+      footerText.textContent = `With love, ${config.coupleNames} • ${config.weddingDate}`;
+      liveCurtainStamps.forEach((el) => (el.textContent = `${config.coupleNames} • ${config.weddingDate}`));
+      photoUploadAlbumBtn.href = config.albumUrl;
+      videoUploadAlbumBtn.href = config.albumUrl;
+      videoTimer.textContent = `00:00 / ${formatTime(config.maxVideoSeconds)}`;
+    }
+
+    function preloadBackdrops() {
+      Object.entries(BACKDROPS).forEach(([key, b]) => {
+        const img = new Image();
+        img.onload = () => {
+          loadedBackdropImages[key] = img;
+          const swatch = key === 'red' ? swatchRed : swatchGreen;
+          if (swatch) swatch.style.backgroundImage = `url("${b.src}")`;
+          if (selectedBackdrop === key) applyBackdropToLiveViews();
+        };
+        img.src = b.src;
+      });
+    }
+
+    function applyBackdropToLiveViews() {
+      const b = BACKDROPS[selectedBackdrop] || BACKDROPS.red;
+      const img = loadedBackdropImages[selectedBackdrop];
+      [photoboothLiveContainer, videoLiveContainer].forEach((el) => {
+        el.classList.remove('curtain-red-fallback', 'curtain-green-fallback');
+        el.classList.add(b.fallbackClass);
+        el.style.backgroundImage = img ? `url("${b.src}")` : '';
+      });
+      backdropButtons.forEach((btn) => {
+        const active = btn.dataset.backdrop === selectedBackdrop;
+        btn.classList.toggle('border-champagne', active);
+        btn.classList.toggle('border-transparent', !active);
+      });
+    }
+
+    function stopCurrentStream() {
+      if (activeStream) {
+        activeStream.getTracks().forEach((t) => t.stop());
+        activeStream = null;
+      }
+    }
+
+    async function startCamera() {
+      stopCurrentStream();
+      cameraErrorBanner.classList.add('hidden');
+      const needsAudio = activeTab === 'video';
+      try {
+        activeStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: currentFacingMode },
+          audio: needsAudio,
+        });
+        const targetVideo = activeTab === 'video' ? guestbookLiveVideo : photoVideo;
+        targetVideo.srcObject = activeStream;
+        targetVideo.classList.toggle('scale-x-[-1]', currentFacingMode === 'user');
+      } catch (err) {
+        cameraErrorBanner.textContent = 'Camera/microphone access was blocked or unavailable. Please allow permissions in your browser settings.';
+        cameraErrorBanner.classList.remove('hidden');
+      }
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      const isPhoto = tab === 'photobooth';
+      sectionPhotobooth.classList.toggle('hidden', !isPhoto);
+      sectionVideo.classList.toggle('hidden', isPhoto);
+      tabPhotobooth.className = `rounded-xl py-2.5 text-sm font-semibold transition ${isPhoto ? 'bg-burgundy text-ivory' : 'text-ink/75 hover:bg-ivory'}`;
+      tabVideo.className = `rounded-xl py-2.5 text-sm font-semibold transition ${!isPhoto ? 'bg-burgundy text-ivory' : 'text-ink/75 hover:bg-ivory'}`;
+      startCamera();
+    }
+
+    function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+    async function runCountdown(label) {
+      countdownOverlay.classList.remove('hidden');
+      countdownStepLabel.textContent = label;
+      for (const n of [3, 2, 1]) {
+        countdownNumber.textContent = String(n);
+        await sleep(750);
+      }
+      countdownOverlay.classList.add('hidden');
+    }
+
+    function drawCurtain(ctx, w, h) {
+      const img = loadedBackdropImages[selectedBackdrop];
+      if (img && img.naturalWidth) {
+        const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+        ctx.drawImage(img, (w - img.naturalWidth * s) / 2, (h - img.naturalHeight * s) / 2, img.naturalWidth * s, img.naturalHeight * s);
+      } else {
+        const b = BACKDROPS[selectedBackdrop] || BACKDROPS.red;
+        ctx.fillStyle = b.colors[2];
+        ctx.fillRect(0, 0, w, h);
+      }
+    }
+
+    function captureFrame(w, h) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      const vw = photoVideo.videoWidth || 1280;
+      const vh = photoVideo.videoHeight || 720;
+      const s = Math.max(w / vw, h / vh);
+      ctx.save();
+      if (currentFacingMode === 'user') { ctx.translate(w, 0); ctx.scale(-1, 1); }
+      ctx.drawImage(photoVideo, (w - vw * s) / 2, (h - vh * s) / 2, vw * s, vh * s);
+      ctx.restore();
+      return c;
+    }
+
+    function composePhoto(frames) {
+      const isStrip = frames.length === 3;
+      const w = isStrip ? 900 : 1200;
+      const h = isStrip ? 1650 : 960;
+      captureCanvas.width = w; captureCanvas.height = h;
+      const ctx = captureCanvas.getContext('2d');
+      drawCurtain(ctx, w, h);
+
+      if (isStrip) {
+        const padX = 95, top = 85, gap = 36, footer = 140;
+        const fw = w - padX * 2;
+        const fh = Math.floor((h - top - footer - gap * 2) / 3);
+        frames.forEach((f, i) => {
+          const y = top + i * (fh + gap);
+          ctx.drawImage(f, padX, y, fw, fh);
+          ctx.strokeStyle = 'rgba(197,164,126,0.95)'; ctx.lineWidth = 5; ctx.strokeRect(padX, y, fw, fh);
+        });
+      } else {
+        const padX = 110, top = 90, footer = 110;
+        const fw = w - padX * 2, fh = h - top - footer;
+        ctx.drawImage(frames[0], padX, top, fw, fh);
+        ctx.strokeStyle = 'rgba(197,164,126,0.95)'; ctx.lineWidth = 6; ctx.strokeRect(padX, top, fw, fh);
+      }
+
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center';
+      ctx.font = '600 34px "Playfair Display", Georgia, serif';
+      ctx.fillText(`${config.coupleNames}  •  ${config.weddingDate}`, w / 2, h - 46);
+      return captureCanvas.toDataURL('image/png');
+    }
+
+    async function uploadBase64(base64Data, mimeType, filename, statusEl, btnEl) {
+      if (!config.uploadEndpoint) {
+        statusEl.textContent = 'No Direct Upload Endpoint set yet. Open Host Settings or use Download.';
+        statusEl.classList.remove('hidden');
+        return;
+      }
+      btnEl.disabled = true;
+      statusEl.textContent = 'Uploading to wedding folder...';
+      statusEl.classList.remove('hidden');
+      try {
+        await fetch(config.uploadEndpoint, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: base64Data, mimeType, filename }),
+        });
+        statusEl.textContent = 'Sent! Check your Google Drive wedding folder.';
+        showToast('Sent to Wedding Album!');
+      } catch {
+        statusEl.textContent = 'Upload failed. Please download and upload manually.';
+      } finally {
+        btnEl.disabled = false;
+      }
+    }
+
+    backdropButtons.forEach((btn) => btn.addEventListener('click', () => {
+      selectedBackdrop = btn.dataset.backdrop;
+      applyBackdropToLiveViews();
+    }));
+
+    tabPhotobooth.addEventListener('click', () => switchTab('photobooth'));
+    tabVideo.addEventListener('click', () => switchTab('video'));
+    flipCameraBtn.addEventListener('click', () => {
+      currentFacingMode = currentFacingMode === 'user' ? 'environment' : 'user';
+      startCamera();
+    });
+
+    modeSingleBtn.addEventListener('click', () => {
+      captureMode = 'single';
+      modeSingleBtn.className = 'rounded-lg px-3 py-1.5 text-xs font-semibold bg-forest text-ivory';
+      modeStripBtn.className = 'rounded-lg px-3 py-1.5 text-xs font-semibold text-ink/75';
+    });
+    modeStripBtn.addEventListener('click', () => {
+      captureMode = 'strip';
+      modeStripBtn.className = 'rounded-lg px-3 py-1.5 text-xs font-semibold bg-forest text-ivory';
+      modeSingleBtn.className = 'rounded-lg px-3 py-1.5 text-xs font-semibold text-ink/75';
+    });
+
+    takePhotoBtn.addEventListener('click', async () => {
+      if (isCapturing || !activeStream) return;
+      isCapturing = true;
+      takePhotoBtn.disabled = true;
+      try {
+        const frames = [];
+        const count = captureMode === 'strip' ? 3 : 1;
+        for (let i = 1; i <= count; i++) {
+          await runCountdown(count === 3 ? `Pose ${i} of 3` : 'Get ready');
+          flashOverlay.classList.remove('animate-flash');
+          void flashOverlay.offsetWidth;
+          flashOverlay.classList.add('animate-flash');
+          frames.push(captureFrame(720, 440));
+          if (i < count) await sleep(400);
+        }
+        capturedPhotoImg.src = composePhoto(frames);
+        photoUploadStatus.classList.add('hidden');
+        photoboothLiveContainer.classList.add('hidden');
+        takePhotoWrapper.classList.add('hidden');
+        photoboothResultContainer.classList.remove('hidden');
+        photoboothResultContainer.classList.add('flex');
+      } finally {
+        isCapturing = false;
+        takePhotoBtn.disabled = false;
+      }
+    });
+
+    downloadPhotoBtn.addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.download = `jordan-holli-booth-${Date.now()}.png`;
+      a.href = capturedPhotoImg.src;
+      a.click();
+    });
+
+    sendPhotoDirectBtn.addEventListener('click', () => {
+      const base64 = capturedPhotoImg.src.split(',')[1] || '';
+      uploadBase64(base64, 'image/png', `jordan-holli-booth-${Date.now()}.png`, photoUploadStatus, sendPhotoDirectBtn);
+    });
+
+    retakePhotoBtn.addEventListener('click', () => {
+      photoboothResultContainer.classList.add('hidden');
+      photoboothResultContainer.classList.remove('flex');
+      photoboothLiveContainer.classList.remove('hidden');
+      takePhotoWrapper.classList.remove('hidden');
+    });
+
+    startRecordBtn.addEventListener('click', () => {
+      if (!activeStream) return;
+      recordedChunks = [];
+      recordedMimeType = MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : 'video/mp4';
+      mediaRecorder = new MediaRecorder(activeStream, { mimeType: recordedMimeType });
+      mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+      mediaRecorder.onstop = () => {
+        recordedBlob = new Blob(recordedChunks, { type: recordedMimeType });
+        if (recordedBlobUrl) URL.revokeObjectURL(recordedBlobUrl);
+        recordedBlobUrl = URL.createObjectURL(recordedBlob);
+        recordedVideoPreview.src = recordedBlobUrl;
+        videoLiveContainer.classList.add('hidden');
+        startRecordBtn.classList.add('hidden');
+        stopRecordBtn.classList.add('hidden');
+        videoResultContainer.classList.remove('hidden');
+        videoResultContainer.classList.add('flex');
+      };
+      mediaRecorder.start();
+      elapsedSeconds = 0;
+      startRecordBtn.classList.add('hidden');
+      stopRecordBtn.classList.remove('hidden');
+      recordInterval = setInterval(() => {
+        elapsedSeconds++;
+        videoTimer.textContent = `${formatTime(elapsedSeconds)} / ${formatTime(config.maxVideoSeconds)}`;
+        if (elapsedSeconds >= config.maxVideoSeconds) stopRecordBtn.click();
+      }, 1000);
+    });
+
+    stopRecordBtn.addEventListener('click', () => {
+      clearInterval(recordInterval);
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+    });
+
+    downloadVideoBtn.addEventListener('click', () => {
+      if (!recordedBlobUrl) return;
+      const ext = recordedMimeType.includes('mp4') ? 'mp4' : 'webm';
+      const a = document.createElement('a');
+      a.download = `jordan-holli-guestbook-${Date.now()}.${ext}`;
+      a.href = recordedBlobUrl;
+      a.click();
+    });
+
+    sendVideoDirectBtn.addEventListener('click', () => {
+      if (!recordedBlob) return;
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64 = String(reader.result).split(',')[1] || '';
+        const ext = recordedMimeType.includes('mp4') ? 'mp4' : 'webm';
+        uploadBase64(base64, recordedMimeType, `jordan-holli-guestbook-${Date.now()}.${ext}`, videoUploadStatus, sendVideoDirectBtn);
+      };
+      reader.readAsDataURL(recordedBlob);
+    });
+
+    rerecordVideoBtn.addEventListener('click', () => {
+      videoUploadStatus.classList.add('hidden');
+      videoResultContainer.classList.add('hidden');
+      videoResultContainer.classList.remove('flex');
+      videoLiveContainer.classList.remove('hidden');
+      startRecordBtn.classList.remove('hidden');
+      elapsedSeconds = 0;
+      videoTimer.textContent = `00:00 / ${formatTime(config.maxVideoSeconds)}`;
+    });
+
+    openSettingsBtn.addEventListener('click', () => {
+      settingCoupleNames.value = config.coupleNames;
+      settingWeddingDate.value = config.weddingDate;
+      settingAlbumUrl.value = config.albumUrl;
+      settingUploadEndpoint.value = config.uploadEndpoint;
+      settingsModal.classList.remove('hidden');
+    });
+    closeSettingsBtn.addEventListener('click', () => settingsModal.classList.add('hidden'));
+    saveSettingsBtn.addEventListener('click', () => {
+      config = {
+        ...config,
+        coupleNames: settingCoupleNames.value.trim() || DEFAULT_CONFIG.coupleNames,
+        weddingDate: settingWeddingDate.value.trim() || DEFAULT_CONFIG.weddingDate,
+        albumUrl: settingAlbumUrl.value.trim() || DEFAULT_CONFIG.albumUrl,
+        uploadEndpoint: settingUploadEndpoint.value.trim(),
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+      applyConfigToUI();
+      settingsModal.classList.add('hidden');
+      showToast('Settings saved!');
+    });
+
+    applyConfigToUI();
+    applyBackdropToLiveViews();
+    preloadBackdrops();
+    startCamera();
+  </script>
+</body>
+</html>
